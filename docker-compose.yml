@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: billing_hub_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: billing_secure_pwd_2026
+      POSTGRES_DB: billing_hub_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - billing_network
+
+volumes:
+  pgdata:
+    driver: local
+
+networks:
+  billing_network:
+    driver: bridge
