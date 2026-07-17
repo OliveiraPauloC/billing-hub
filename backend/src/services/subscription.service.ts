@@ -22,6 +22,17 @@ export class SubscriptionService {
       throw new Error('PLAN_NOT_FOUND');
     }
 
+    const existingSubscription = await prisma.subscription.findFirst({
+      where: {
+        user: { email: input.email },
+        status: { in: ['ACTIVE', 'PAST_DUE'] },
+      },
+    });
+
+    if (existingSubscription) {
+      throw new Error('USER_ALREADY_HAS_ACTIVE_SUBSCRIPTION');
+    }
+
     const startDate = new Date();
     const endDate = new Date();
 
@@ -38,7 +49,6 @@ export class SubscriptionService {
         create: { email: input.email, name: input.name },
       });
 
-      // Incluímos o 'user' com o email na resposta da subscription
       const subscription = await tx.subscription.create({
         data: {
           userId: user.id,
@@ -48,8 +58,8 @@ export class SubscriptionService {
           currentPeriodEnd: endDate,
         },
         include: {
-          user: true
-        }
+          user: true,
+        },
       });
 
       const invoice = await tx.invoice.create({
@@ -66,4 +76,3 @@ export class SubscriptionService {
     });
   }
 }
-

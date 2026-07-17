@@ -19,7 +19,7 @@ export class ApiService {
     return response.json();
   }
 
-  async createCheckout(data: CheckoutInput) {
+   async createCheckout(data: CheckoutInput) {
     const response = await fetch(`${API_URL}/subscriptions/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -27,7 +27,8 @@ export class ApiService {
     });
 
     if (!response.ok) {
-      throw new Error('CHECKOUT_FAILED');
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || 'CHECKOUT_FAILED');
     }
 
     return response.json();

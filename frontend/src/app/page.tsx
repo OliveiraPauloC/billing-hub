@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { apiService } from '../services/api.service';
 
 interface Plan {
@@ -43,31 +43,73 @@ interface DashboardData {
 }
 
 export default function Home() {
+  const [isLoginMode, setIsLoginMode] = useState(false);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [userData, setUserData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
 
-  async function handleCheckout(e: React.FormEvent) {
+  useEffect(() => {
+    const savedEmail = localStorage.getItem('@billinghub:email');
+    if (savedEmail) {
+      setLoading(true);
+      apiService.getDashboard(savedEmail)
+        .then((data) => setUserData(data))
+        .catch(() => localStorage.removeItem('@billinghub:email'))
+        .finally(() => setLoading(false));
+    }
+  }, []);
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError('');
 
     try {
-      await apiService.createCheckout({
-        name,
-        email,
-        planId: 'plan_monthly_default',
-      });
-      
-      const dashboard = await apiService.getDashboard(email);
-      setUserData(dashboard);
-    } catch {
-      setError('Erro ao processar assinatura ou carregar painel.');
+      if (isLoginMode) {
+        const dashboard = await apiService.getDashboard(email);
+        localStorage.setItem('@billinghub:email', email);
+        setUserData(dashboard);
+      } else {
+        await apiService.createCheckout({
+          name,
+          email,
+          planId: 'plan_monthly_default',
+        });
+        localStorage.setItem('@billinghub:email', email);
+        const dashboard = await apiService.getDashboard(email);
+        setUserData(dashboard);
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        if (err.message === 'USER_NOT_FOUND') {
+          setError('Nenhuma assinatura encontrada para este e-mail.');
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError('Erro ao processar a requisição.');
+      }
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleLogout() {
+    localStorage.removeItem('@billinghub:email');
+    setUserData(null);
+    setEmail('');
+    setName('');
+    setIsLoginMode(false);
+  }
+
+  if (loading && !userData) {
+    return (
+      <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">
+        <p className="text-sm font-medium animate-pulse">Carregando painel financeiro...</p>
+      </main>
+    );
   }
 
   if (userData) {
@@ -79,9 +121,17 @@ export default function Home() {
               <h1 className="text-2xl font-bold tracking-tight">BillingHub Dashboard</h1>
               <p className="text-slate-400 text-sm">Cliente: {userData.name} ({userData.email})</p>
             </div>
-            <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-xs font-medium">
-              Acesso Ativo
-            </span>
+            <div className="flex items-center gap-4">
+              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-xs font-medium">
+                Acesso Ativo
+              </span>
+              <button 
+                onClick={handleLogout}
+                className="text-xs text-slate-500 hover:text-slate-300 font-medium transition-colors"
+              >
+                Sair
+              </button>
+            </div>
           </header>
 
           <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -139,22 +189,30 @@ export default function Home() {
     <main className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-6">
         <div className="space-y-2 text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-white">Adquirir Plano Pro</h1>
-          <p className="text-sm text-slate-400">Entre para a nossa plataforma SaaS e gerencie suas cobranças.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-white">
+            {isLoginMode ? 'Acessar Painel' : 'Adquirir Plano Pro'}
+          </h1>
+          <p className="text-sm text-slate-400">
+            {isLoginMode 
+              ? 'Informe seu e-mail cadastrado para ver suas faturas e assinaturas.' 
+              : 'Entre para a nossa plataforma SaaS e gerencie suas cobranças.'}
+          </p>
         </div>
 
-        <form onSubmit={handleCheckout} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-300">Nome Completo</label>
-            <input
-              type="text"
-              required
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
-              placeholder="Ex: João Silva"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {!isLoginMode && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-300">Nome Completo</label>
+              <input
+                type="text"
+                required
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                placeholder="Ex: João Silva"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-slate-300">Endereço de E-mail</label>
@@ -175,9 +233,22 @@ export default function Home() {
             disabled={loading}
             className="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg py-2.5 text-sm transition-colors disabled:opacity-50"
           >
-            {loading ? 'Processando...' : 'Assinar Plano Pro — R$ 49,90/mês'}
+            {loading ? 'Processando...' : isLoginMode ? 'Entrar no Painel' : 'Assinar Plano Pro — R$ 49,90/mês'}
           </button>
         </form>
+
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setIsLoginMode(!isLoginMode);
+              setError('');
+            }}
+            className="text-xs text-blue-400 hover:text-blue-300 font-medium transition-colors"
+          >
+            {isLoginMode ? 'Não possui assinatura? Contratar plano' : 'Já possui uma assinatura? Acessar meu painel'}
+          </button>
+        </div>
       </div>
     </main>
   );

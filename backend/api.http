@@ -12,7 +12,7 @@ POST http://localhost:3001/api/webhooks/payment
 Content-Type: application/json
 
 {
-  "invoiceId": "e6f8a3df-8828-4059-a06a-74823715eff9",
+  "invoiceId": "188bb5ac-06c6-43a1-9a24-b35fab679236",
   "status": "PAID",
   "paymentMethod": "PIX"
 }

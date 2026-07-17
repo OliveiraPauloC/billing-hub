@@ -21,9 +21,16 @@ export class SubscriptionController {
 
       res.status(201).json(result);
     } catch (error) {
-      if (error instanceof Error && error.message === 'PLAN_NOT_FOUND') {
-        res.status(404).json({ error: 'O plano informado não existe ou está inativo.' });
-        return;
+      if (error instanceof Error) {
+        if (error.message === 'PLAN_NOT_FOUND') {
+          res.status(404).json({ error: 'O plano informado não existe ou está inativo.' });
+          return;
+        }
+
+        if (error.message === 'USER_ALREADY_HAS_ACTIVE_SUBSCRIPTION') {
+          res.status(409).json({ error: 'Este e-mail já possui uma assinatura ativa ou em atraso.' });
+          return;
+        }
       }
 
       res.status(500).json({ error: 'Erro interno ao processar a assinatura.' });
