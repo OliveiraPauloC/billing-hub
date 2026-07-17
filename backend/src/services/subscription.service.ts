@@ -38,6 +38,7 @@ export class SubscriptionService {
         create: { email: input.email, name: input.name },
       });
 
+      // Incluímos o 'user' com o email na resposta da subscription
       const subscription = await tx.subscription.create({
         data: {
           userId: user.id,
@@ -46,6 +47,9 @@ export class SubscriptionService {
           currentPeriodStart: startDate,
           currentPeriodEnd: endDate,
         },
+        include: {
+          user: true
+        }
       });
 
       const invoice = await tx.invoice.create({

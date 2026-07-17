@@ -16,3 +16,6 @@ Content-Type: application/json
   "status": "PAID",
   "paymentMethod": "PIX"
 }
+
+### Buscar Dados Consolidados do Dashboard do Cliente
+GET http://localhost:3001/api/users/alex@provedor.com/dashboard
