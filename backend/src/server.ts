@@ -1,6 +1,7 @@
 import express from 'express';
 import { healthRouter } from './routes/health.routes.js';
 import { subscriptionRouter } from './routes/subscription.routes.js';
+import { webhookRouter } from './routes/webhook.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -9,6 +10,7 @@ app.use(express.json());
 
 app.use('/api', healthRouter);
 app.use('/api', subscriptionRouter);
+app.use('/api', webhookRouter);
 
 app.listen(PORT, () => {
   console.log(`[Server]: Rodando na porta ${PORT}`);

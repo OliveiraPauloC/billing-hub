@@ -6,3 +6,13 @@ Content-Type: application/json
   "email": "alex@provedor.com",
   "planId": "plan_monthly_default"
 }
+
+### Conciliação de Pagamento via Webhook
+POST http://localhost:3001/api/webhooks/payment
+Content-Type: application/json
+
+{
+  "invoiceId": "e6f8a3df-8828-4059-a06a-74823715eff9",
+  "status": "PAID",
+  "paymentMethod": "PIX"
+}
