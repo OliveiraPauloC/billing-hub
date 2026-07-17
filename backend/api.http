@@ -1,0 +1,8 @@
+POST http://localhost:3001/api/subscriptions/checkout
+Content-Type: application/json
+
+{
+  "name": "Alex Silva",
+  "email": "alex@provedor.com",
+  "planId": "plan_monthly_default"
+}
